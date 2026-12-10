@@ -42,20 +42,25 @@ $extraGroups = @(
     @{ Label = 'unigran'; Url = 'https://codeload.github.com/marketingead/unigran-skills-bootstrap/zip/refs/heads/main'; Names = @('unigran-design-system', 'unigran-dashboard', 'unigran-auth', 'unigran-data-reconciliation', 'unigran-rd-station', 'unigran-infrastructure', 'unigran-email-design', 'unigran-data-security', 'unigran-router'); Root = $null }
 )
 
-function Get-ExtraSkillPath {
-    param([string]$Root, [string]$Name)
+function Get-ExtraSkillRelativePath {
+    param([string]$Name)
     switch ($Name) {
         'vercel-react-best-practices' { $Name = 'react-best-practices' }
         'vercel-composition-patterns' { $Name = 'composition-patterns' }
     }
-    return (Join-Path $Root "skills/$Name")
+    return "skills/$Name"
+}
+
+function Get-ExtraSkillPath {
+    param([string]$Root, [string]$Name)
+    return (Join-Path $Root (Get-ExtraSkillRelativePath -Name $Name))
 }
 
 if (-not (Test-Path -LiteralPath $ProjectPath)) {
     New-Item -ItemType Directory -Path $ProjectPath -Force | Out-Null
 }
 $project = (Resolve-Path -LiteralPath $ProjectPath).Path
-$temp = Join-Path ([System.IO.Path]::GetTempPath()) ("unigran-skills-web-" + [guid]::NewGuid().ToString('N'))
+$temp = Join-Path ([System.IO.Path]::GetTempPath()) ("us-" + [guid]::NewGuid().ToString('N').Substring(0, 12))
 New-Item -ItemType Directory -Path $temp -Force | Out-Null
 
 # GitHub usa TLS 1.2 para os downloads ZIP (necessario em algumas maquinas com Windows PowerShell 5.1).
@@ -73,7 +78,8 @@ function Test-NeedsGroup {
 }
 
 function Receive-PublicArchive {
-    param([string]$Label, [string]$Url)
+    param([string]$Label, [string]$Url, [string[]]$IncludePaths)
+    if (-not $IncludePaths -or $IncludePaths.Count -eq 0) { throw "Nenhum caminho selecionado para $Label." }
     $archive = Join-Path $temp ($Label + '.zip')
     $extract = Join-Path $temp ($Label + '-unpacked')
     Write-Host "Baixando $Label da fonte publica oficial..."
@@ -82,11 +88,54 @@ function Receive-PublicArchive {
     } catch {
         throw "Falha ao baixar $Label diretamente da web. Verifique internet e firewall. Detalhe: $($_.Exception.Message)"
     }
-    New-Item -ItemType Directory -Path $extract -Force | Out-Null
-    Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
-    $root = Get-ChildItem -LiteralPath $extract -Directory | Select-Object -First 1
-    if (-not $root) { throw "Arquivo publico $Label inesperado (sem pasta raiz)." }
-    return $root.FullName
+    # Extrai somente as pastas selecionadas, sem o longo prefixo GitHub.
+    # Nao usa Expand-Archive: seu rollback pode ocultar o erro original no PS 5.1.
+    Write-Host "Extraindo apenas as skills selecionadas de $Label..."
+    Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Directory]::CreateDirectory($extract) | Out-Null
+    $basePath = [IO.Path]::GetFullPath($extract).TrimEnd([char]'\') + '\'
+    $zip = $null
+    $extracted = 0
+    try {
+        $zip = [IO.Compression.ZipFile]::OpenRead($archive)
+        foreach ($entry in $zip.Entries) {
+            $entryName = $entry.FullName
+            $slash = $entryName.IndexOf('/')
+            if ($slash -lt 0 -or $slash -eq ($entryName.Length - 1)) { continue }
+            $relative = $entryName.Substring($slash + 1)
+            if ($relative.EndsWith('/')) { continue }
+            $selected = $false
+            foreach ($prefix in $IncludePaths) {
+                if ($relative.Equals($prefix, [StringComparison]::Ordinal) -or $relative.StartsWith(($prefix + '/'), [StringComparison]::Ordinal)) {
+                    $selected = $true
+                    break
+                }
+            }
+            if (-not $selected) { continue }
+            if ($relative.Contains('\') -or $relative.Contains(':') -or ($relative.Split('/') -contains '..') -or ($relative.Split('/') -contains '.')) {
+                throw "Caminho ZIP inseguro: $relative"
+            }
+            $destination = [IO.Path]::GetFullPath((Join-Path $extract ($relative.Replace('/', '\'))))
+            if (-not $destination.StartsWith($basePath, [StringComparison]::OrdinalIgnoreCase)) {
+                throw "Caminho ZIP fora da pasta temporaria: $relative"
+            }
+            [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination)) | Out-Null
+            # CreateNew tambem detecta entradas duplicadas (inclusive diferencas de caixa no Windows).
+            $inputStream = $entry.Open()
+            try {
+                $outputStream = [IO.File]::Open($destination, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+                try { $inputStream.CopyTo($outputStream) } finally { $outputStream.Dispose() }
+            } finally { $inputStream.Dispose() }
+            $extracted += 1
+        }
+        if ($extracted -eq 0) { throw "Nenhum arquivo selecionado encontrado." }
+    } catch {
+        throw "Falha na extracao de $Label. Arquivo: $entryName. Detalhe: $($_.Exception.Message)"
+    } finally {
+        if ($null -ne $zip) { $zip.Dispose() }
+    }
+    return $extract
 }
 
 $installed = 0
@@ -123,7 +172,8 @@ try {
     $graphifyRoot = $null
 
     if (-not $SkipMatt -and (Test-NeedsGroup -Names $mattSkills)) {
-        $mattRoot = Receive-PublicArchive -Label 'Matt-Pocock' -Url 'https://codeload.github.com/mattpocock/skills/zip/refs/heads/main'
+        $mattPaths = @($mattSkills | ForEach-Object { "skills/engineering/$_"; "skills/productivity/$_" })
+        $mattRoot = Receive-PublicArchive -Label 'Matt-Pocock' -Url 'https://codeload.github.com/mattpocock/skills/zip/refs/heads/main' -IncludePaths $mattPaths
         foreach ($name in $mattSkills) {
             $src = Join-Path $mattRoot "skills/engineering/$name"
             if (-not (Test-Path -LiteralPath $src)) { $src = Join-Path $mattRoot "skills/productivity/$name" }
@@ -131,7 +181,8 @@ try {
         }
     }
     if (-not $SkipECC -and (Test-NeedsGroup -Names $eccSkills)) {
-        $eccRoot = Receive-PublicArchive -Label 'ECC' -Url 'https://codeload.github.com/affaan-m/ECC/zip/refs/heads/main'
+        $eccPaths = @($eccSkills | ForEach-Object { "skills/$_" })
+        $eccRoot = Receive-PublicArchive -Label 'ECC' -Url 'https://codeload.github.com/affaan-m/ECC/zip/refs/heads/main' -IncludePaths $eccPaths
         foreach ($name in $eccSkills) {
             if (-not (Test-Path -LiteralPath (Join-Path $eccRoot "skills/$name/SKILL.md"))) {
                 throw "Skill ECC ausente: $name"
@@ -143,7 +194,7 @@ try {
     $graphLegacy = Join-Path $project '.codex/skills/graphify'
     $needGraphify = $Force -or (-not (Test-Path -LiteralPath $graphCurrent) -and -not (Test-Path -LiteralPath $graphLegacy))
     if (-not $SkipGraphify -and $needGraphify) {
-        $graphifyRoot = Receive-PublicArchive -Label 'Graphify' -Url 'https://codeload.github.com/Graphify-Labs/graphify/zip/refs/heads/v8'
+        $graphifyRoot = Receive-PublicArchive -Label 'Graphify' -Url 'https://codeload.github.com/Graphify-Labs/graphify/zip/refs/heads/v8' -IncludePaths @('graphify/skill-codex.md', 'graphify/skills/codex/references')
         if (-not (Test-Path -LiteralPath (Join-Path $graphifyRoot 'graphify/skill-codex.md'))) {
             throw 'Skill Graphify (Codex) ausente no repositório publico.'
         }
@@ -155,7 +206,8 @@ try {
     if (-not $SkipExtras) {
         foreach ($group in $extraGroups) {
             if (Test-NeedsGroup -Names $group.Names) {
-                $group.Root = Receive-PublicArchive -Label $group.Label -Url $group.Url
+                $includePaths = @($group.Names | ForEach-Object { Get-ExtraSkillRelativePath -Name $_ })
+                $group.Root = Receive-PublicArchive -Label $group.Label -Url $group.Url -IncludePaths $includePaths
                 foreach ($name in $group.Names) {
                     $src = Get-ExtraSkillPath -Root $group.Root -Name $name
                     if (-not (Test-Path -LiteralPath (Join-Path $src 'SKILL.md'))) { throw "Skill ausente: $name ($src)" }
@@ -261,5 +313,8 @@ try {
     Write-Host 'Graphify CLI (opcional): uv tool install graphifyy'
 }
 finally {
-    if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force }
+    if (Test-Path -LiteralPath $temp) {
+        try { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction Stop }
+        catch { Write-Warning "Nao foi possivel limpar a pasta temporaria $temp. Detalhe: $($_.Exception.Message)" }
+    }
 }
