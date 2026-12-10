@@ -9,11 +9,12 @@ FORCE=0
 SKIP_MATT=0
 SKIP_ECC=0
 SKIP_GRAPHIFY=0
+SKIP_EXTRAS=0
 NO_AGENT_INSTRUCTIONS=0
 
 usage() {
   cat <<'HELP'
-Instala 58 skills da web no projeto, preservando as existentes.
+Instala 98 skills da web no projeto, preservando as existentes.
 
 Uso: bash install-skills.sh [diretorio-do-projeto] [opcoes]
 
@@ -22,11 +23,12 @@ Opcoes:
   --no-matt                Nao instala as 27 skills Matt Pocock
   --no-ecc                 Nao instala as 30 skills ECC
   --no-graphify            Nao instala a skill Graphify
+  --no-extras              Instala somente o pacote anterior de 58 skills
   --no-agent-instructions  Nao cria/atualiza o bloco UNIGRAN em AGENTS.md
   -h, --help               Exibe a ajuda
 
 Fontes: mattpocock/skills (main), affaan-m/ECC (main),
-        Graphify-Labs/graphify (v8), todos publicos.
+        Graphify-Labs/graphify (v8), e fontes extras documentadas no README.
 Prerequisitos: curl, unzip e acesso HTTPS a github.com.
 HELP
 }
@@ -37,6 +39,7 @@ for arg in "$@"; do
     --no-matt) SKIP_MATT=1 ;;
     --no-ecc) SKIP_ECC=1 ;;
     --no-graphify) SKIP_GRAPHIFY=1 ;;
+    --no-extras) SKIP_EXTRAS=1 ;;
     --no-agent-instructions) NO_AGENT_INSTRUCTIONS=1 ;;
     -h|--help) usage; exit 0 ;;
     -*) printf 'Opcao desconhecida: %s\n' "$arg" >&2; exit 2 ;;
@@ -106,6 +109,36 @@ fetch_archive() {
 MATT_ROOT=""
 ECC_ROOT=""
 GRAPHIFY_ROOT=""
+N8N_SKILLS=( n8n-workflow-patterns n8n-expression-syntax n8n-code-javascript n8n-code-python n8n-validation-expert n8n-node-configuration n8n-mcp-tools-expert n8n-error-handling n8n-self-hosting n8n-subworkflows )
+N8N_ROOT=""
+SUPABASE_SKILLS=( supabase supabase-postgres-best-practices )
+SUPABASE_ROOT=""
+VERCEL_SKILLS=( vercel-react-best-practices vercel-composition-patterns web-design-guidelines vercel-optimize )
+VERCEL_ROOT=""
+MARKETING_SKILLS=( seo-audit ai-seo analytics conversion-tracking cro copywriting programmatic-seo schema site-architecture attribution )
+MARKETING_ROOT=""
+ANTHROPIC_SKILLS=( frontend-design xlsx pdf docx pptx )
+ANTHROPIC_ROOT=""
+UNIGRAN_SKILLS=( unigran-design-system unigran-dashboard unigran-auth unigran-data-reconciliation unigran-rd-station unigran-infrastructure unigran-email-design unigran-data-security unigran-router )
+UNIGRAN_ROOT=""
+
+extra_source_dir() {
+  local root="$1" name="$2"
+  case "$name" in
+    vercel-react-best-practices) name=react-best-practices ;;
+    vercel-composition-patterns) name=composition-patterns ;;
+  esac
+  printf '%s/skills/%s' "$root" "$name"
+}
+
+validate_extra_group() {
+  local root="$1" name src
+  shift
+  for name in "$@"; do
+    src="$(extra_source_dir "$root" "$name")"
+    [[ -f "$src/SKILL.md" ]] || { printf 'Skill ausente: %s (%s)\n' "$name" "$src" >&2; return 1; }
+  done
+}
 
 if (( ! SKIP_MATT )) && needs_group "${MATT_SKILLS[@]}"; then
   fetch_archive 'Matt-Pocock' 'https://codeload.github.com/mattpocock/skills/zip/refs/heads/main' MATT_ROOT
@@ -128,6 +161,33 @@ if (( ! SKIP_GRAPHIFY )) && needs_graphify; then
   fetch_archive 'Graphify' 'https://codeload.github.com/Graphify-Labs/graphify/zip/refs/heads/v8' GRAPHIFY_ROOT
   [[ -f "$GRAPHIFY_ROOT/graphify/skill-codex.md" ]] || { echo 'Skill Graphify ausente no projeto publico.' >&2; exit 1; }
   [[ -f "$GRAPHIFY_ROOT/graphify/skills/codex/references/query.md" ]] || { echo 'Referencias Graphify ausentes.' >&2; exit 1; }
+fi
+
+if (( ! SKIP_EXTRAS )); then
+  if needs_group "${N8N_SKILLS[@]}"; then
+    fetch_archive 'n8n' 'https://codeload.github.com/czlonkowski/n8n-skills/zip/f370a6c7085e52ed9749c53820ff495584ecfbf2' N8N_ROOT
+    validate_extra_group "$N8N_ROOT" "${N8N_SKILLS[@]}"
+  fi
+  if needs_group "${SUPABASE_SKILLS[@]}"; then
+    fetch_archive 'supabase' 'https://codeload.github.com/supabase/agent-skills/zip/c9be0e931b7930f7d02126d04774d904c381e7d7' SUPABASE_ROOT
+    validate_extra_group "$SUPABASE_ROOT" "${SUPABASE_SKILLS[@]}"
+  fi
+  if needs_group "${VERCEL_SKILLS[@]}"; then
+    fetch_archive 'vercel' 'https://codeload.github.com/vercel-labs/agent-skills/zip/5a37a6329fbad3666c3207392a6a7c0110e92efb' VERCEL_ROOT
+    validate_extra_group "$VERCEL_ROOT" "${VERCEL_SKILLS[@]}"
+  fi
+  if needs_group "${MARKETING_SKILLS[@]}"; then
+    fetch_archive 'marketing' 'https://codeload.github.com/coreyhaines31/marketingskills/zip/e3c5fbbd53ff1d45fd9e868025a78f23064383e3' MARKETING_ROOT
+    validate_extra_group "$MARKETING_ROOT" "${MARKETING_SKILLS[@]}"
+  fi
+  if needs_group "${ANTHROPIC_SKILLS[@]}"; then
+    fetch_archive 'anthropic' 'https://codeload.github.com/anthropics/skills/zip/c82f95bc9d46711013adb11f692bcd915f559ce0' ANTHROPIC_ROOT
+    validate_extra_group "$ANTHROPIC_ROOT" "${ANTHROPIC_SKILLS[@]}"
+  fi
+  if needs_group "${UNIGRAN_SKILLS[@]}"; then
+    fetch_archive 'unigran' 'https://codeload.github.com/marketingead/unigran-skills-bootstrap/zip/refs/heads/main' UNIGRAN_ROOT
+    validate_extra_group "$UNIGRAN_ROOT" "${UNIGRAN_SKILLS[@]}"
+  fi
 fi
 
 INSTALLED=0
@@ -199,6 +259,28 @@ if (( ! SKIP_GRAPHIFY )); then
   fi
 fi
 
+install_extra_group() {
+  local root="$1" name
+  shift
+  for name in "$@"; do
+    if [[ -z "$root" ]]; then
+      printf '[OK] Preservada: %s\n' "$name"
+      PRESERVED=$((PRESERVED+1))
+    else
+      install_skill "$(extra_source_dir "$root" "$name")" "$PROJECT_DIR/.agents/skills/$name" "$name"
+    fi
+  done
+}
+
+if (( ! SKIP_EXTRAS )); then
+  install_extra_group "$N8N_ROOT" "${N8N_SKILLS[@]}"
+  install_extra_group "$SUPABASE_ROOT" "${SUPABASE_SKILLS[@]}"
+  install_extra_group "$VERCEL_ROOT" "${VERCEL_SKILLS[@]}"
+  install_extra_group "$MARKETING_ROOT" "${MARKETING_SKILLS[@]}"
+  install_extra_group "$ANTHROPIC_ROOT" "${ANTHROPIC_SKILLS[@]}"
+  install_extra_group "$UNIGRAN_ROOT" "${UNIGRAN_SKILLS[@]}"
+fi
+
 if (( ! NO_AGENT_INSTRUCTIONS )); then
   AGENTS_FILE="$PROJECT_DIR/AGENTS.md"
   BLOCK_FILE="$TMP_DIR/agents-block.txt"
@@ -206,7 +288,8 @@ if (( ! NO_AGENT_INSTRUCTIONS )); then
 <!-- UNIGRAN-SKILLS:BEGIN -->
 ## Skills UNIGRAN (instaladas de fontes publicas)
 
-- Skills do projeto: `.agents/skills/`. Instalei-as de `mattpocock/skills`, `affaan-m/ECC` e `Graphify-Labs/graphify`; consulte apenas as relevantes para a tarefa.
+- Skills do projeto: `.agents/skills/`. Consulte apenas as relevantes para a tarefa.
+- Use `unigran-router` quando disponivel para selecionar somente as skills relevantes; se nao estiver instalada, selecione manualmente. Para UI, dados, Auth, RD, infraestrutura e seguranca, consulte as skills UNIGRAN apropriadas. Informe skills usadas e testes realizados. Nao execute deploy, disparos ou alteracoes de producao sem autorizacao explicita.
 - Primeiro uso do projeto: verifique a necessidade de invocar `setup-matt-pocock-skills` para configurar issues, triagem e documentacao; essa skill pede decisoes do usuario.
 - Para planejar uma mudanca, `ask-matt` pode ajudar a escolher o fluxo; use `tdd`, `code-review` e `verification-loop` onde fizer sentido.
 - Antes de alterar componentes sensiveis, considere `change-impact`, `security-review` e, para banco, `postgres-patterns`.

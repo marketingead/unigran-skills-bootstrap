@@ -1,6 +1,6 @@
 {
-  "versao": "2026-11-16",
-  "total_skills": 58,
+  "versao": "2026-12-10",
+  "total_skills": 98,
   "fontes": [
     {
       "repositorio": "mattpocock/skills",
@@ -19,7 +19,43 @@
       "branch": "v8",
       "skills": 1,
       "url": "https://github.com/Graphify-Labs/graphify"
+    },
+    {
+      "repositorio": "czlonkowski/n8n-skills",
+      "commit": "f370a6c7085e52ed9749c53820ff495584ecfbf2",
+      "skills": 10,
+      "url": "https://github.com/czlonkowski/n8n-skills"
+    },
+    {
+      "repositorio": "supabase/agent-skills",
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "skills": 2,
+      "url": "https://github.com/supabase/agent-skills"
+    },
+    {
+      "repositorio": "vercel-labs/agent-skills",
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "skills": 4,
+      "url": "https://github.com/vercel-labs/agent-skills"
+    },
+    {
+      "repositorio": "coreyhaines31/marketingskills",
+      "commit": "e3c5fbbd53ff1d45fd9e868025a78f23064383e3",
+      "skills": 10,
+      "url": "https://github.com/coreyhaines31/marketingskills"
+    },
+    {
+      "repositorio": "anthropics/skills",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "skills": 5,
+      "url": "https://github.com/anthropics/skills"
+    },
+    {
+      "repositorio": "marketingead/unigran-skills-bootstrap",
+      "branch": "main",
+      "skills": 9,
+      "url": "https://github.com/marketingead/unigran-skills-bootstrap"
     }
   ],
-  "nota": "Os arquivos sao obtidos das branches publicas atuais; para reproducibilidade em longo prazo, fixe hashes de commits."
+  "nota": "Novas fontes externas fixadas por commit; as originais e UNIGRAN usam branches. Licencas e dependencias das origens devem ser revisadas."
 }

@@ -9,6 +9,7 @@ param(
     [switch]$SkipMatt,
     [switch]$SkipECC,
     [switch]$SkipGraphify,
+    [switch]$SkipExtras,
     [switch]$NoAgentInstructions
 )
 
@@ -31,6 +32,24 @@ $eccSkills = @(
     'e2e-testing', 'verification-loop', 'production-audit', 'context-budget',
     'strategic-compact', 'cost-aware-llm-pipeline'
 )
+
+$extraGroups = @(
+    @{ Label = 'n8n'; Url = 'https://codeload.github.com/czlonkowski/n8n-skills/zip/f370a6c7085e52ed9749c53820ff495584ecfbf2'; Names = @('n8n-workflow-patterns', 'n8n-expression-syntax', 'n8n-code-javascript', 'n8n-code-python', 'n8n-validation-expert', 'n8n-node-configuration', 'n8n-mcp-tools-expert', 'n8n-error-handling', 'n8n-self-hosting', 'n8n-subworkflows'); Root = $null },
+    @{ Label = 'supabase'; Url = 'https://codeload.github.com/supabase/agent-skills/zip/c9be0e931b7930f7d02126d04774d904c381e7d7'; Names = @('supabase', 'supabase-postgres-best-practices'); Root = $null },
+    @{ Label = 'vercel'; Url = 'https://codeload.github.com/vercel-labs/agent-skills/zip/5a37a6329fbad3666c3207392a6a7c0110e92efb'; Names = @('vercel-react-best-practices', 'vercel-composition-patterns', 'web-design-guidelines', 'vercel-optimize'); Root = $null },
+    @{ Label = 'marketing'; Url = 'https://codeload.github.com/coreyhaines31/marketingskills/zip/e3c5fbbd53ff1d45fd9e868025a78f23064383e3'; Names = @('seo-audit', 'ai-seo', 'analytics', 'conversion-tracking', 'cro', 'copywriting', 'programmatic-seo', 'schema', 'site-architecture', 'attribution'); Root = $null },
+    @{ Label = 'anthropic'; Url = 'https://codeload.github.com/anthropics/skills/zip/c82f95bc9d46711013adb11f692bcd915f559ce0'; Names = @('frontend-design', 'xlsx', 'pdf', 'docx', 'pptx'); Root = $null },
+    @{ Label = 'unigran'; Url = 'https://codeload.github.com/marketingead/unigran-skills-bootstrap/zip/refs/heads/main'; Names = @('unigran-design-system', 'unigran-dashboard', 'unigran-auth', 'unigran-data-reconciliation', 'unigran-rd-station', 'unigran-infrastructure', 'unigran-email-design', 'unigran-data-security', 'unigran-router'); Root = $null }
+)
+
+function Get-ExtraSkillPath {
+    param([string]$Root, [string]$Name)
+    switch ($Name) {
+        'vercel-react-best-practices' { $Name = 'react-best-practices' }
+        'vercel-composition-patterns' { $Name = 'composition-patterns' }
+    }
+    return (Join-Path $Root "skills/$Name")
+}
 
 if (-not (Test-Path -LiteralPath $ProjectPath)) {
     New-Item -ItemType Directory -Path $ProjectPath -Force | Out-Null
@@ -133,6 +152,18 @@ try {
         }
     }
 
+    if (-not $SkipExtras) {
+        foreach ($group in $extraGroups) {
+            if (Test-NeedsGroup -Names $group.Names) {
+                $group.Root = Receive-PublicArchive -Label $group.Label -Url $group.Url
+                foreach ($name in $group.Names) {
+                    $src = Get-ExtraSkillPath -Root $group.Root -Name $name
+                    if (-not (Test-Path -LiteralPath (Join-Path $src 'SKILL.md'))) { throw "Skill ausente: $name ($src)" }
+                }
+            }
+        }
+    }
+
     # Instala apenas apos validar todas as fontes remotas.
     if (-not $SkipMatt) {
         foreach ($name in $mattSkills) {
@@ -173,6 +204,20 @@ try {
         }
     }
 
+    if (-not $SkipExtras) {
+        foreach ($group in $extraGroups) {
+            foreach ($name in $group.Names) {
+                if (-not $group.Root) {
+                    Write-Host "[OK] Preservada: $name"
+                    $preserved += 1
+                } else {
+                    $src = Get-ExtraSkillPath -Root $group.Root -Name $name
+                    Install-SkillFolder -From $src -To (Join-Path $project ".agents/skills/$name") -Name $name
+                }
+            }
+        }
+    }
+
     if (-not $NoAgentInstructions) {
         $agentPath = Join-Path $project 'AGENTS.md'
         $startMark = '<!-- UNIGRAN-SKILLS:BEGIN -->'
@@ -181,7 +226,8 @@ try {
 <!-- UNIGRAN-SKILLS:BEGIN -->
 ## Skills UNIGRAN (instaladas de fontes publicas)
 
-- Skills do projeto: `.agents/skills/`. Instaladas de `mattpocock/skills`, `affaan-m/ECC` e `Graphify-Labs/graphify`; consulte apenas as relevantes para a tarefa.
+- Skills do projeto: `.agents/skills/`. Consulte apenas as relevantes para a tarefa.
+- Use `unigran-router` quando disponivel para selecionar somente as skills relevantes; se nao estiver instalada, selecione manualmente. Para UI, dados, Auth, RD, infraestrutura e seguranca, consulte as skills UNIGRAN apropriadas. Informe skills usadas e testes realizados. Nao execute deploy, disparos ou alteracoes de producao sem autorizacao explicita.
 - Primeiro uso do projeto: verifique a necessidade de invocar `setup-matt-pocock-skills` para configurar issues, triagem e documentacao; essa skill pede decisoes do usuario.
 - Para planejar uma mudanca, `ask-matt` ajuda a escolher o fluxo; use `tdd`, `code-review` e `verification-loop` quando fizer sentido.
 - Antes de alterar componentes sensiveis, considere `change-impact`, `security-review` e, para banco, `postgres-patterns`.

@@ -1,0 +1,204 @@
+{
+  "version": "2.0",
+  "total": 98,
+  "original": 58,
+  "extra": 40,
+  "groups": [
+    {
+      "source": "czlonkowski/n8n-skills",
+      "ref": "f370a6c7085e52ed9749c53820ff495584ecfbf2",
+      "skills": [
+        {
+          "name": "n8n-workflow-patterns",
+          "path": "skills/n8n-workflow-patterns"
+        },
+        {
+          "name": "n8n-expression-syntax",
+          "path": "skills/n8n-expression-syntax"
+        },
+        {
+          "name": "n8n-code-javascript",
+          "path": "skills/n8n-code-javascript"
+        },
+        {
+          "name": "n8n-code-python",
+          "path": "skills/n8n-code-python"
+        },
+        {
+          "name": "n8n-validation-expert",
+          "path": "skills/n8n-validation-expert"
+        },
+        {
+          "name": "n8n-node-configuration",
+          "path": "skills/n8n-node-configuration"
+        },
+        {
+          "name": "n8n-mcp-tools-expert",
+          "path": "skills/n8n-mcp-tools-expert"
+        },
+        {
+          "name": "n8n-error-handling",
+          "path": "skills/n8n-error-handling"
+        },
+        {
+          "name": "n8n-self-hosting",
+          "path": "skills/n8n-self-hosting"
+        },
+        {
+          "name": "n8n-subworkflows",
+          "path": "skills/n8n-subworkflows"
+        }
+      ]
+    },
+    {
+      "source": "supabase/agent-skills",
+      "ref": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "skills": [
+        {
+          "name": "supabase",
+          "path": "skills/supabase"
+        },
+        {
+          "name": "supabase-postgres-best-practices",
+          "path": "skills/supabase-postgres-best-practices"
+        }
+      ]
+    },
+    {
+      "source": "vercel-labs/agent-skills",
+      "ref": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "skills": [
+        {
+          "name": "vercel-react-best-practices",
+          "path": "skills/react-best-practices"
+        },
+        {
+          "name": "vercel-composition-patterns",
+          "path": "skills/composition-patterns"
+        },
+        {
+          "name": "web-design-guidelines",
+          "path": "skills/web-design-guidelines"
+        },
+        {
+          "name": "vercel-optimize",
+          "path": "skills/vercel-optimize"
+        }
+      ]
+    },
+    {
+      "source": "coreyhaines31/marketingskills",
+      "ref": "e3c5fbbd53ff1d45fd9e868025a78f23064383e3",
+      "skills": [
+        {
+          "name": "seo-audit",
+          "path": "skills/seo-audit"
+        },
+        {
+          "name": "ai-seo",
+          "path": "skills/ai-seo"
+        },
+        {
+          "name": "analytics",
+          "path": "skills/analytics"
+        },
+        {
+          "name": "conversion-tracking",
+          "path": "skills/conversion-tracking"
+        },
+        {
+          "name": "cro",
+          "path": "skills/cro"
+        },
+        {
+          "name": "copywriting",
+          "path": "skills/copywriting"
+        },
+        {
+          "name": "programmatic-seo",
+          "path": "skills/programmatic-seo"
+        },
+        {
+          "name": "schema",
+          "path": "skills/schema"
+        },
+        {
+          "name": "site-architecture",
+          "path": "skills/site-architecture"
+        },
+        {
+          "name": "attribution",
+          "path": "skills/attribution"
+        }
+      ]
+    },
+    {
+      "source": "anthropics/skills",
+      "ref": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "skills": [
+        {
+          "name": "frontend-design",
+          "path": "skills/frontend-design"
+        },
+        {
+          "name": "xlsx",
+          "path": "skills/xlsx"
+        },
+        {
+          "name": "pdf",
+          "path": "skills/pdf"
+        },
+        {
+          "name": "docx",
+          "path": "skills/docx"
+        },
+        {
+          "name": "pptx",
+          "path": "skills/pptx"
+        }
+      ]
+    },
+    {
+      "source": "marketingead/unigran-skills-bootstrap",
+      "ref": "refs/heads/main",
+      "skills": [
+        {
+          "name": "unigran-design-system",
+          "path": "skills/unigran-design-system"
+        },
+        {
+          "name": "unigran-dashboard",
+          "path": "skills/unigran-dashboard"
+        },
+        {
+          "name": "unigran-auth",
+          "path": "skills/unigran-auth"
+        },
+        {
+          "name": "unigran-data-reconciliation",
+          "path": "skills/unigran-data-reconciliation"
+        },
+        {
+          "name": "unigran-rd-station",
+          "path": "skills/unigran-rd-station"
+        },
+        {
+          "name": "unigran-infrastructure",
+          "path": "skills/unigran-infrastructure"
+        },
+        {
+          "name": "unigran-email-design",
+          "path": "skills/unigran-email-design"
+        },
+        {
+          "name": "unigran-data-security",
+          "path": "skills/unigran-data-security"
+        },
+        {
+          "name": "unigran-router",
+          "path": "skills/unigran-router"
+        }
+      ]
+    }
+  ]
+}

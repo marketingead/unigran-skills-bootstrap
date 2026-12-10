@@ -2,7 +2,7 @@
 
 Instalador padrao para iniciar projetos da UNIGRAN usando Codex e skills de agentes.
 
-**Instala 58 skills**: 27 de [mattpocock/skills](https://github.com/mattpocock/skills), 30 de [affaan-m/ECC](https://github.com/affaan-m/ECC) e 1 [Graphify](https://github.com/Graphify-Labs/graphify). Copia apenas as skills selecionadas, nao instala hooks nem MCPs, e nao executa a CLI do Graphify.
+**Instala 98 skills**: 58 do pacote original, 31 de novas fontes publicas (n8n, Supabase, Vercel, Marketing Skills e Anthropic) e 9 skills UNIGRAN. Copia apenas as skills selecionadas, nao instala hooks, MCPs ou dependencias e nao executa a CLI do Graphify.
 
 > **Este README presume que o repositorio foi publicado como `marketingead/unigran-skills-bootstrap`, PUBLICO, com branch `main`.** Ajuste a URL se escolher outro nome ou organizacao. Antes da publicacao, esses links ainda nao funcionarao.
 
@@ -62,13 +62,13 @@ find .agents/skills -mindepth 1 -maxdepth 1 -type d | wc -l
 [ -f .agents/skills/graphify/SKILL.md ] || [ -f .codex/skills/graphify/SKILL.md ]
 ```
 
-O total de skills e **58**, normalmente dentro de `.agents/skills`; em projetos legados, Graphify pode estar apenas em `.codex/skills/` (nesse caso, 57 + 1). O instalador insere um bloco delimitado em `AGENTS.md` e preserva outras instrucoes.
+O total de skills e **98**, normalmente dentro de `.agents/skills`; em projetos legados, Graphify pode estar apenas em `.codex/skills/` (nesse caso, 97 + 1). O instalador insere um bloco delimitado em `AGENTS.md` e preserva outras instrucoes.
 
 ## O que pedir ao Codex depois de instalar
 
 Inicie uma nova sessao no Codex e envie:
 
-> Leia o `AGENTS.md`, identifique as 58 skills em `.agents/skills/` e `.codex/skills/`, analise as tecnologias deste projeto e recomende quais skills usar. Verifique se `setup-matt-pocock-skills` precisa de configuracao. Nao execute todas as skills; carregue somente as relevantes. Nao altere o codigo nesta etapa.
+> Leia o `AGENTS.md`, identifique as skills instaladas em `.agents/skills/` e `.codex/skills/`, analise as tecnologias deste projeto e recomende quais skills usar. Verifique se `setup-matt-pocock-skills` precisa de configuracao. Nao execute todas as skills; carregue somente as relevantes. Nao altere o codigo nesta etapa.
 
 O prompt detalhado esta em [`PROMPT-INICIAL-CODEX.md`](PROMPT-INICIAL-CODEX.md).
 
@@ -77,15 +77,15 @@ A skill Graphify **nao instala automaticamente a CLI `graphify`**. Para isso, si
 ## Como funciona
 
 1. O comando baixa **apenas o script do instalador** deste repositorio GitHub para um arquivo temporario.
-2. O script baixa ZIPs publicos de `mattpocock/skills`, `affaan-m/ECC` e `Graphify-Labs/graphify`.
-3. Copia as skills selecionadas para o projeto. Arquivos anteriores ficam preservados, a menos que atualizados com `Force`.
+2. O script baixa ZIPs publicos das fontes do pacote original quando necessario.
+3. Baixa tambem as cinco novas fontes (commits fixos) e o pacote UNIGRAN deste repositorio, quando necessario. Copia as skills selecionadas para o projeto. Arquivos anteriores ficam preservados, a menos que atualizados com `Force`.
 4. Adiciona ou atualiza apenas o bloco `UNIGRAN-SKILLS` no arquivo `AGENTS.md`.
 5. Remove os arquivos temporarios.
 
 ### Seguranca e versoes
 
 - Esse fluxo executa um script remoto. **Revise o conteudo do instalador e confira a URL oficial antes de executa-lo**, especialmente em ambiente corporativo.
-- A branch `main` do instalador e as branches `main`/`v8` das fontes mudam com o tempo. Para instalacoes 100% reproduziveis, use um **tag ou SHA revisado** do bootstrap e fixe tambem os commits dos tres projetos de origem.
+- A branch `main` do instalador e as branches `main`/`v8` das fontes mudam com o tempo. Para instalacoes 100% reproduziveis, use um **tag ou SHA revisado** do bootstrap e fixe tambem os commits dos projetos de origem.
 - Este pacote nao depende de repositorios privados, autenticacao GitHub, tokens ou chave de API.
 - A instalacao apenas copia skills: **nao executa** automaticamente scripts de terceiros contidos nelas.
 
@@ -93,4 +93,19 @@ A skill Graphify **nao instala automaticamente a CLI `graphify`**. Para isso, si
 
 Para mudar o conjunto padrao de skills, edite as listas `mattSkills` / `eccSkills` em `install-skills.ps1` e `MATT_SKILLS` / `ECC_SKILLS` em `install-skills.sh` de forma sincronizada. Teste antes de publicar.
 
-Os arquivos [`CATALOGO-58-SKILLS.md`](CATALOGO-58-SKILLS.md) e [`FONTES-PUBLICAS.json`](FONTES-PUBLICAS.json) documentam a selecao e as fontes.
+Os arquivos [`CATALOGO-SKILLS.md`](CATALOGO-58-SKILLS.md) e [`FONTES-PUBLICAS.json`](FONTES-PUBLICAS.json) documentam a selecao e as fontes.
+
+## Versao 2.0 — como utilizar
+
+A instalacao padrao inclui as 98 skills. Projetos existentes preservam suas skills; use `-Force` ou `--force` para atualizar com backup. Use `-SkipExtras` (Windows) ou `--no-extras` (Mac/Linux) para instalar somente as 58 originais. Reinicie a sessao do Codex depois de instalar.
+
+```text
+$unigran-router Melhore o layout e design deste sistema.
+$unigran-router Analise por que o dashboard esta lento.
+$unigran-router Corrija este workflow n8n.
+$unigran-router Revise a seguranca da autenticacao Supabase.
+```
+
+O bloco gerenciado em AGENTS.md orienta a selecao automatica; voce tambem pode solicitar ajustes naturalmente. Consulte [GUIA-DE-USO.md](GUIA-DE-USO.md) e [CATALOGO-SKILLS.md](CATALOGO-SKILLS.md).
+
+As cinco novas fontes externas estao fixadas em commits, documentados em FONTES-PUBLICAS.json. O pacote original e o pacote UNIGRAN ainda seguem branches; nao e uma instalacao integralmente reproduzivel. As pastas externas sao baixadas diretamente das origens, preservando arquivos e licencas; consulte as licencas e dependencias de cada skill, especialmente as de documentos da Anthropic, antes do uso ou redistribuicao. Algumas skills requerem ferramentas externas (MCP n8n, Python, Node, Playwright, etc.) que este instalador nao configura. A presenca de SKILL.md nao garante compatibilidade funcional com todas as versoes do Codex.
